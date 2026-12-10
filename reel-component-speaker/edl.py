@@ -124,3 +124,31 @@ SHAKES = [0.0, 5.0, 35.0, 55.0]
 POPS = [0.15, 0.45, 0.80, 2.60, 5.25, 5.55, 9.05, 11.10, 12.75, 16.50, 18.00,
         20.20, 30.20, 32.60, 32.90, 33.30, 35.10, 46.00, 51.55, 52.40, 55.15, 55.70, 56.20]
 TICKS = [22.70, 25.20, 27.70]
+
+# ===========================================================================
+# INTRO (prepended): 7.5 s = 3 bars. Question-led "dull sound -> clarity".
+# Local intro time 0..7.5; the main edit above then starts at INTRO.
+# Footage is desaturated, soft and dark so it LOOKS like bad sound feels;
+# the hook then snaps in sharp and full-colour. Audio mirrors it (muffled
+# music that opens up on the hook).
+# ===========================================================================
+INTRO = 7.5
+TOTAL_FULL = INTRO + TOTAL
+INTRO_SHOTS = [
+    dict(t0=0.00, t1=2.50, clip="box", segs=[(0.0, 2.5)],
+         z=(1.35, 1.15), c=((0.50, 0.50), (0.55, 0.50)), ease="inout",
+         tin="cut", grade="box", desat=0.85, blur=2.5, dim=0.40),
+    dict(t0=2.50, t1=3.75, clip="table", segs=[(6.6, 7.85)],
+         z=(2.30, 2.50), c=(N((470, 228)), N((480, 235))), ease="inout",
+         tin="punch", grade="table", desat=0.80, blur=1.5, dim=0.35),
+    dict(t0=3.75, t1=5.00, clip="box", segs=[(5.5, 6.75)],
+         z=(2.00, 2.25), c=((0.68, 0.56), (0.69, 0.56)), ease="inout",
+         tin="punch", grade="box", desat=0.80, blur=1.5, dim=0.35),
+    dict(t0=5.00, t1=7.50, clip="table", freeze=4.0,
+         z=(1.15, 1.40), c=((0.5, 0.5), (0.5, 0.48)), ease="inout",
+         tin="glitch", grade="table", desat=0.90, blur=6, dim=0.55),
+]
+INTRO_BUMPS = [2.5, 3.125, 3.75, 4.375]
+INTRO_SHAKES = [5.0]
+INTRO_POPS = [0.25, 1.0, 5.4]
+INTRO_ERRS = [2.6, 3.4, 4.2]   # the X marks

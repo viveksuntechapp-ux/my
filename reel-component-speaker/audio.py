@@ -394,21 +394,84 @@ def rms_db(x):
     return 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-12)
 
 
+def error_buzz():
+    """Two short low 'nope' buzzes for the X marks."""
+    t = tt(0.26)
+    f = 190 - 70 * t / 0.26
+    x = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR))
+    gate = ((t < 0.09) | ((t > 0.12) & (t < 0.22))).astype(float)
+    return band(x * gate, 80, 2500) * np.exp(-t / 0.2) * 0.45
+
+
+def build_intro():
+    """3 bars of muffled music (like cheap stock speakers) + intro SFX."""
+    n = int(SR * (INTRO + 3.0))
+    mus = np.zeros((n, 2)); sfx = np.zeros((n, 2))
+    K, C = kick(), clap()
+    prog_ = [CHORDS[0], CHORDS[1], CHORDS[3]]          # Am F G -> resolves to Am on the hook
+    for b, (root, voicing, arp) in enumerate(prog_):
+        t0 = b * BAR
+        place(mus, pad([mtof(m) for m in voicing], BAR + 0.3), t0, 0.7)
+        for k, st in enumerate(range(0, 16, 2)):
+            place(mus, pluck(mtof(arp[ARP[k % 8]]), 0.45, 0.9), t0 + st * STEP, 0.28,
+                  pan=(-0.35 if k % 2 else 0.35))
+        if b >= 1:
+            for st in (0, 8):
+                place(mus, K, t0 + st * STEP, 0.9)
+            place(mus, bass808(root, 6 * STEP), t0, 0.7)
+            place(mus, bass808(root, 6 * STEP), t0 + 8 * STEP, 0.7)
+        if b == 1:
+            place(mus, C, t0 + 12 * STEP, 0.5)
+        if b == 2:
+            for k in range(12):
+                place(mus, C, t0 + 4 * STEP + k * STEP * 0.85, 0.15 + 0.04 * k)
+    # the "muffled" treatment: cheap-speaker band-limit
+    mus = np.stack([band(mus[:, c], 90, 650) for c in range(2)], 1) * 1.6
+    mus += reverb(mus * 0.5, dur=1.2) * 0.3
+    # riser opens up (unfiltered) through the last bar
+    place(mus, riser(BAR), INTRO - BAR, 0.45)
+    # a breath of silence right before the hook hits
+    t = np.arange(n) / SR
+    gate = np.clip(np.abs(t - (INTRO - 0.09)) / 0.06, 0, 1)
+    gate[t > INTRO] = 0
+    mus *= gate[:, None]
+    # ---- SFX
+    for sh in INTRO_SHOTS:
+        if sh["tin"] == "punch":
+            place(sfx, thump(), sh["t0"], 0.45); place(sfx, whoosh(0.25), sh["t0"] - 0.12, 0.25)
+        elif sh["tin"] == "glitch":
+            place(sfx, glitch_sfx(), sh["t0"] - 0.03, 0.55)
+    for T in INTRO_POPS:
+        place(sfx, pop(), T, 0.32)
+    for T in INTRO_ERRS:
+        place(sfx, error_buzz(), T, 0.5)
+    place(sfx, impact(0.6), 5.0, 0.35)                 # the big "?"
+    place(sfx, whoosh(0.7), INTRO - 0.62, 0.55)        # rush into the flash
+    return mus, sfx
+
+
 if __name__ == "__main__":
     music = build_music()
     sfx = build_sfx()
+    imus, isfx = build_intro()
     # level: music bed sits ~-20 dBFS RMS so a voice-over will sit on top
     act = music[: int(LOGO_START * SR)]
-    music *= 10 ** ((-20.0 - rms_db(act)) / 20)
-    sfx *= 10 ** ((-20.0 - rms_db(act)) / 20)
+    g = 10 ** ((-20.0 - rms_db(act)) / 20)
+    music *= g; sfx *= g; imus *= g; isfx *= g
+    # assemble: intro (0..INTRO) then the main edit
+    N_ = int(SR * (TOTAL_FULL + 0.5))
+    M = np.zeros((N_, 2)); X = np.zeros((N_, 2))
+    place(M, imus, 0); place(M, music, INTRO)
+    place(X, isfx, 0); place(X, sfx, INTRO)
+    music, sfx = M, X
     logo = read_logo_audio()
     bed = music + sfx * 0.5
     # gentle bus limiter (soft clip)
     bed = np.tanh(bed * 1.15) / 1.15
     mix = bed.copy()
-    place(mix, logo * 0.75, LOGO_START)
+    place(mix, logo * 0.75, INTRO + LOGO_START)
     mix = np.tanh(mix * 1.1) / 1.1
-    n = int(TOTAL * SR)
+    n = int(TOTAL_FULL * SR)
     write(os.path.join(OUT, "music.wav"), music[:n])
     write(os.path.join(OUT, "sfx.wav"), sfx[:n])
     write(os.path.join(OUT, "bed.wav"), bed[:n])

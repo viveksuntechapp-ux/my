@@ -164,7 +164,7 @@ def pill_sprite(text, fname="bold", size=44, style="orange", padx=34, pady=16, i
     f = font(fname, size)
     tw = int(f.getlength(text))
     asc, desc = f.getmetrics()
-    icon_w = int(size * 1.3) if icon else 0
+    icon_w = int(size * 1.45) if icon else 0
     w, h = tw + padx * 2 + icon_w, asc + desc + pady * 2
     S = 2  # supersample for clean edges
     img = Image.new("RGBA", ((w + 40) * S, (h + 40) * S), (0, 0, 0, 0))
@@ -197,6 +197,13 @@ def pill_sprite(text, fname="bold", size=44, style="orange", padx=34, pady=16, i
         d.polygon([(cx, cy - r), (cx + r * 1.1, cy + r * 0.8), (cx - r * 1.1, cy + r * 0.8)], fill=OR_TOP)
         d.rectangle([cx - 2.2 * S, cy - r * 0.45, cx + 2.2 * S, cy + r * 0.25], fill=(20, 14, 8))
         d.ellipse([cx - 3 * S, cy + r * 0.38, cx + 3 * S, cy + r * 0.38 + 6 * S], fill=(20, 14, 8))
+        x0 += icon_w * S
+    if icon == "x":
+        cx, cy, rr = x0 + int(size * 0.5) * S, (20 + h / 2) * S, size * 0.62 * S
+        d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=(225, 50, 50))
+        k = rr * 0.42
+        d.line([cx - k, cy - k, cx + k, cy + k], fill=(255, 255, 255), width=int(6 * S))
+        d.line([cx - k, cy + k, cx + k, cy - k], fill=(255, 255, 255), width=int(6 * S))
         x0 += icon_w * S
     d.text((x0, (20 + pady) * S), text, font=fS, fill=tcol)
     img = img.resize((img.size[0] // S, img.size[1] // S), Image.LANCZOS)
@@ -356,11 +363,21 @@ def darken(frame, mask, amount):
 
 
 # ============================================================ camera / shots
+CUR = {"shots": SHOTS, "bumps": BUMPS, "shakes": SHAKES}
+
+
+def use_timeline(intro):
+    CUR["shots"] = INTRO_SHOTS if intro else SHOTS
+    CUR["bumps"] = INTRO_BUMPS if intro else BUMPS
+    CUR["shakes"] = INTRO_SHAKES if intro else SHAKES
+
+
 def shot_at(t):
-    for i, s in enumerate(SHOTS):
+    S_ = CUR["shots"]
+    for i, s in enumerate(S_):
         if s["t0"] <= t < s["t1"]:
             return i
-    return len(SHOTS) - 1
+    return len(S_) - 1
 
 
 def src_time(sh, t):
@@ -377,8 +394,11 @@ def src_time(sh, t):
 
 
 @functools.lru_cache(maxsize=48)
-def treated(clip, idx, blur, dim):
+def treated(clip, idx, blur, dim, desat=0):
     f = get_clips()[clip][idx]
+    if desat:
+        g = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
+        f = cv2.addWeighted(f, 1 - desat, cv2.merge([g, g, g]), desat, 0)
     if blur:
         f = cv2.GaussianBlur(f, (0, 0), blur)
     if dim:
@@ -393,10 +413,10 @@ def src_frame(sh, t):
     n = len(clip)
     i0 = int(clamp(math.floor(fi), 0, n - 1))
     i1 = int(clamp(i0 + 1, 0, n - 1))
-    blur, dim = sh.get("blur", 0), sh.get("dim", 0)
-    f0 = treated(sh["clip"], i0, blur, dim)
+    blur, dim, ds = sh.get("blur", 0), sh.get("dim", 0), sh.get("desat", 0)
+    f0 = treated(sh["clip"], i0, blur, dim, ds)
     if sp >= 1.5 or (sp < 0.95 and "freeze" not in sh):
-        f1 = treated(sh["clip"], i1, blur, dim)
+        f1 = treated(sh["clip"], i1, blur, dim, ds)
         wgt = 0.5 if sp >= 1.5 else fi - math.floor(fi)
         return cv2.addWeighted(f0, 1 - wgt, f1, wgt, 0)
     return f0
@@ -404,7 +424,7 @@ def src_frame(sh, t):
 
 def bump(t):
     m = 1.0
-    for T in BUMPS:
+    for T in CUR["bumps"]:
         if 0 <= t - T < 0.3:
             m *= 1 + 0.032 * math.exp(-(t - T) / 0.09)
     return m
@@ -412,7 +432,7 @@ def bump(t):
 
 def shake(t):
     dx = dy = 0.0
-    for T in SHAKES:
+    for T in CUR["shakes"]:
         d = t - T
         if 0 <= d < 0.45:
             a = 16 * math.exp(-d / 0.11)
@@ -421,7 +441,7 @@ def shake(t):
 
 
 def shot_matrix(i, t, zmul=1.0):
-    sh = SHOTS[i]
+    sh = CUR["shots"][i]
     sw, shh = (852 if sh["clip"] == "box" else 854), 480
     if sh["clip"] == "logo":
         sw, shh = 1920, 1080
@@ -457,7 +477,7 @@ def to_out(i, t, pt):
 
 
 def track(i, t, keys):
-    st = src_time(SHOTS[i], t)[0]
+    st = src_time(CUR["shots"][i], t)[0]
     if st <= keys[0][0]:
         p = keys[0][1]
     elif st >= keys[-1][0]:
@@ -472,7 +492,7 @@ def track(i, t, keys):
 
 
 def render_shot(i, t, zmul=1.0):
-    sh = SHOTS[i]
+    sh = CUR["shots"][i]
     f = src_frame(sh, t)
     if sh["clip"] == "logo":
         return f.copy()
@@ -506,9 +526,10 @@ def video_layer(t):
     """Returns (frame, post) where post holds flash/dip amounts."""
     i = shot_at(t)
     post = {"flash": 0.0, "dip": 0.0}
-    cands = [(SHOTS[i]["t0"], SHOTS[i]["tin"], i - 1, i)]
-    if i + 1 < len(SHOTS):
-        cands.append((SHOTS[i + 1]["t0"], SHOTS[i + 1]["tin"], i, i + 1))
+    S_ = CUR["shots"]
+    cands = [(S_[i]["t0"], S_[i]["tin"], i - 1, i)]
+    if i + 1 < len(S_):
+        cands.append((S_[i + 1]["t0"], S_[i + 1]["tin"], i, i + 1))
     for T, kind, a, b in cands:
         pre, pst = WIN[kind]
         if not (T - pre <= t < T + pst) or a < 0:
@@ -851,14 +872,99 @@ def graphics(frame, t):
 
     # ----- persistent: watermark + retention progress bar
     if t < LOGO_START:
-        fo = fade_out(t, LOGO_START - 0.05, 0.3) * prog(t, 0.0, 0.3)
+        persistent(frame, t + INTRO, fade_out(t, LOGO_START - 0.05, 0.3))
+
+
+def persistent(frame, T, fo):
+    """Watermark + retention progress bar; T is absolute reel time."""
+    if True:
         lg = logo_sprite(180)
         blit(frame, lg, W - 60, 52, "tr", alpha=0.9 * fo)
-        pw = int(W * clamp(t / LOGO_START))
+        pw = int(W * clamp(T / (INTRO + LOGO_START)))
         def bar(img, ox, oy):
             cv2.rectangle(img, (0, H - 7 + oy), (W, H + oy), (60, 60, 60), -1)
             cv2.rectangle(img, (0, H - 7 + oy), (pw, H + oy), ORANGE, -1)
         overlay_alpha(frame, 0.9 * fo, bar, (0, H - 7, W, H))
+
+
+def flat_wave(frame, t, a):
+    """A weak, flat waveform: what 'dull' sound looks like."""
+    def draw(img, ox, oy):
+        xs = np.linspace(160, W - 160, 220)
+        amp = 6 + 4 * math.sin(t * 3)
+        ys = H - 165 + amp * np.sin(xs * 0.045 + t * 9) * np.sin(xs * 0.007 + t * 2)
+        pts = (np.stack([xs + ox, ys + oy], 1) * 16).astype(np.int32)
+        cv2.polylines(img, [pts], False, (150, 150, 150), 4, cv2.LINE_AA, SH)
+    overlay_alpha(frame, a, draw, (140, H - 200, W - 140, H - 130))
+
+
+@functools.lru_cache(None)
+def problem_pill(text):
+    """Dark pill with a red X badge."""
+    spr = pill_sprite(text, "bold", 54, "dark", padx=36, pady=16).copy()
+    h = spr.shape[0]
+    return spr, h
+
+
+def intro_graphics(frame, t):
+    # ---- 0-2.5: Q1
+    if t < 2.5:
+        fo = fade_out(t, 2.5, 0.15)
+        words_line(frame, t, [("Gaane", "white"), ("sunte", "white"), ("ho...", "white")],
+                   H / 2 - 95, 96, [0.25, 0.4, 0.55], 2.5)
+        words_line(frame, t, [("par", "white"), ("MAZA", "orange"), ("nahi", "white"), ("aata?", "white")],
+                   H / 2 + 40, 118, [1.0, 1.2, 1.4, 1.6], 2.5)
+    if t < 5.0:
+        flat_wave(frame, t, 0.8 * prog(t, 0.1, 0.4) * fade_out(t, 5.0, 0.2))
+    # ---- 2.5-5: pain points with X marks
+    if 2.5 <= t < 5.0:
+        fo = fade_out(t, 5.0, 0.15)
+        for k, (ts, txt) in enumerate(zip(INTRO_ERRS, ["Vocals dabe hue?", "Bass muddy?", "Detail missing?"])):
+            if t < ts:
+                continue
+            sc, al = pop_in(t, ts)
+            # a little horizontal "error" shake as each lands
+            jit = 14 * math.sin((t - ts) * 60) * math.exp(-(t - ts) / 0.08)
+            y = 330 + k * 150
+            spr = pill_sprite(txt, "bold", 56, "dark", padx=30, pady=16, icon="x")
+            blit(frame, spr, W / 2 - 330 + jit, y, "cl", scale=sc, alpha=al * fo)
+    # ---- 5-7.5: "To aapko kya chahiye?" + giant question mark
+    if 5.0 <= t < 7.5:
+        out = e_inout(prog(t, 7.1, 0.4))           # rush toward camera into the flash
+        fo = 1 - out
+        grow = 1 + 0.7 * out
+        p = prog(t, 5.0, 0.35)
+        beat = math.exp(-((t - 5.0) % BEAT) / 0.1) if t > 5.3 else 0
+        q = text_sprite("?", "black", 420, "orange", glow=True)
+        wob = 1 + 0.06 * beat
+        blit(frame, q, W / 2, H / 2 - 150, "cc", scale=e_back(p) * wob * grow, alpha=clamp(p * 3) * fo)
+        sprs = [("To", "white"), ("aapko", "white"), ("kya", "orange"), ("chahiye?", "white")]
+        if out < 1:
+            words_line(frame, t, sprs, H / 2 + 200, 104, [5.15, 5.4, 5.65, 5.9], 99)
+    # ---- brand + progress bar from the very first frame
+    persistent(frame, t, prog(t, 0.0, 0.3))
+
+
+def compose_full(T):
+    """Absolute reel time: intro (0..INTRO) then the main edit."""
+    if T < INTRO:
+        use_timeline(True)
+        frame, post = video_layer(T)
+        if post["flash"] > 0:
+            a = clamp(post["flash"])
+            cv2.addWeighted(frame, 1 - a, np.full_like(frame, 255), a, 0, dst=frame)
+        intro_graphics(frame, T)
+        w = (T - (INTRO - 0.12)) / 0.12          # white flash into the hook
+        if w > 0:
+            cv2.addWeighted(frame, 1 - clamp(w), np.full_like(frame, 255), clamp(w), 0, dst=frame)
+        return frame
+    use_timeline(False)
+    t = T - INTRO
+    frame = compose(t)
+    if t < 0.4:  # flash decays as the hook lands in full colour
+        a = (1 - t / 0.4) ** 2
+        cv2.addWeighted(frame, 1 - a, np.full_like(frame, 255), a, 0, dst=frame)
+    return frame
 
 
 def compose(t):
@@ -879,12 +985,12 @@ if __name__ == "__main__":
     get_clips()
     if mode == "still":
         for ts in sys.argv[3:]:
-            cv2.imwrite(os.path.join(out, f"still_{float(ts):06.2f}.jpg"), compose(float(ts)),
+            cv2.imwrite(os.path.join(out, f"still_{float(ts):06.2f}.jpg"), compose_full(float(ts)),
                         [cv2.IMWRITE_JPEG_QUALITY, 88])
         sys.exit()
-    nframes = int(round(TOTAL * FPS))
+    nframes = int(round(TOTAL_FULL * FPS))
     t_from = float(sys.argv[3]) if len(sys.argv) > 3 else 0.0
-    t_to = float(sys.argv[4]) if len(sys.argv) > 4 else TOTAL
+    t_to = float(sys.argv[4]) if len(sys.argv) > 4 else TOTAL_FULL
     f0, f1 = int(round(t_from * FPS)), min(nframes, int(round(t_to * FPS)))
     path = os.path.join(out, sys.argv[5] if len(sys.argv) > 5 else "video_noaudio.mp4")
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
@@ -893,7 +999,7 @@ if __name__ == "__main__":
     import time
     st = time.time()
     for fi in range(f0, f1):
-        enc.stdin.write(compose(fi / FPS).tobytes())
+        enc.stdin.write(compose_full(fi / FPS).tobytes())
         if fi % 150 == 0:
             print(f"frame {fi}/{f1}  {time.time() - st:.0f}s", flush=True)
     enc.stdin.close(); enc.wait()
