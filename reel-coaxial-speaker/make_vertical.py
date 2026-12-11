@@ -56,7 +56,7 @@ def build_overlay(path):
 
     put(logo_png(250), VW / 2, 300)
     put(R.text_sprite("COAXIAL SPEAKER", "black", 86, "white"), VW / 2, 445)
-    put(R.text_sprite("The simple first upgrade", "xbold", 46, "orange"), VW / 2, 545)
+    put(R.text_sprite("Simple pehla upgrade", "xbold", 46, "orange"), VW / 2, 545)
     put(R.pill_sprite('6.5" COAXIAL  •  Hyundai DirectFit', "bold", 40), VW / 2, 1370)
     put(R.text_sprite("www.nhone.in", "semi", 40, (235, 235, 235)), VW / 2, 1465)
     bgra = np.dstack([canvas, (alpha_canvas * 255).astype(np.uint8)])

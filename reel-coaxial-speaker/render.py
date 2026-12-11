@@ -689,16 +689,16 @@ def graphics(frame, t):
     # ---------------- INTRO 0-7.5
     if t < 2.5:
         darken(frame, GRAD_BOTTOM, 0.4)
-        words_line(frame, t, [("What's", "white"), ("the", "white"), ("EASIEST", "orange")],
-                   H / 2 - 70, 118, [0.25, 0.4, 0.6], 2.5)
-        words_line(frame, t, [("car", "white"), ("audio", "white"), ("upgrade?", "white")],
+        words_line(frame, t, [("Car", "white"), ("audio", "white"), ("ka", "white"), ("SABSE", "orange"),
+                              ("AASAAN", "orange")], H / 2 - 70, 118, [0.25, 0.35, 0.45, 0.6, 0.7], 2.5)
+        words_line(frame, t, [("upgrade", "white"), ("kya", "white"), ("hai?", "white")],
                    H / 2 + 75, 118, [1.2, 1.35, 1.5], 2.5)
     if 2.5 <= t < 5.0:
-        title(frame, t, 2.8, 5.0, "Two speakers...", 120, 92)
-        stamp(frame, t, 3.9, 5.0, "...in ONE?", H - 150, 140, "orange")
+        title(frame, t, 2.8, 5.0, "Do speaker...", 120, 92)
+        stamp(frame, t, 3.9, 5.0, "...EK mein?", H - 150, 140, "orange")
     if 5.0 <= t < 7.5:
         out = e_inout(prog(t, 7.1, 0.4))
-        for k, (ts, txt, col) in enumerate(((5.2, "Simple.", "white"), (5.9, "Affordable.", "white"),
+        for k, (ts, txt, col) in enumerate(((5.2, "Simple.", "white"), (5.9, "Budget mein.", "white"),
                                              (6.6, "Better sound.", "orange"))):
             if t >= ts:
                 p = prog(t, ts, 0.2)
@@ -708,24 +708,24 @@ def graphics(frame, t):
 
     # ---------------- HOOK 7.5-15
     if 7.5 <= t < 11.25:
-        words_line(frame, t, [("Tired", "white"), ("of", "white"), ("your", "white"), ("FACTORY", "orange"),
-                              ("speakers?", "white")], 110, 80, [7.8 + 0.1 * k for k in range(5)], 11.25)
+        words_line(frame, t, [("FACTORY", "orange"), ("speaker", "white"), ("se", "white"), ("thak", "white"),
+                              ("gaye?", "white")], 110, 80, [7.8 + 0.1 * k for k in range(5)], 11.25)
         i = shot_at(t)
         callout(frame, t, to_out(i, t, HOLE), 9.8, 11.2, "FACTORY", "Stock & basic", side=1, up=-1,
                 dx=200, dy=120, run=140, col=(160, 160, 168), style="dark")
     if 11.25 <= t < 13.75:
-        xpill(frame, t, 11.5, 13.75, (1080, 430), "Just playing...")
-        xpill(frame, t, 12.2, 13.75, (1080, 560), "No real enjoyment")
+        xpill(frame, t, 11.5, 13.75, (1080, 430), "Bas chal raha hai...")
+        xpill(frame, t, 12.2, 13.75, (1080, 560), "Maza nahi aa raha")
     if 13.75 <= t < 15.0:
         darken(frame, GRAD_BOTTOM, 0.5)
-        title(frame, t, 13.8, 15.0, "This should be your", H - 250, 66)
-        stamp(frame, t, 14.0, 15.0, "FIRST UPGRADE", H - 140, 128, "orange")
+        title(frame, t, 13.8, 15.0, "Sabse pehle ye hona chahiye", H - 250, 66)
+        stamp(frame, t, 14.0, 15.0, "PEHLA UPGRADE", H - 140, 128, "orange")
 
     # ---------------- WHY 15-27.5
     if 15.0 <= t < 18.75:
         i = idx(15.0)
         chip(frame, t, 16.4, 18.75, (80, 80), "COAXIAL  =  WOOFER + TWEETER", "orange", 40, "tl")
-        callout(frame, t, track(i, t, TRACK_U_TWEETER), 15.4, 18.7, "TWEETER", "Built into the centre",
+        callout(frame, t, track(i, t, TRACK_U_TWEETER), 15.4, 18.7, "TWEETER", "Speaker ke andar hi inbuilt",
                 side=1, up=-1, dx=170, dy=140, run=150)
     if 18.75 <= t < 22.5:
         i = idx(18.75)
@@ -736,43 +736,43 @@ def graphics(frame, t):
                 sc, al = pop_in(t, ts)
                 blit(frame, pill_sprite(name, "black", 36, "orange" if k < 2 else "blue", padx=20, pady=8),
                      x - 20, y - 62, "cl", scale=sc, alpha=al * fade_out(t, 22.5, 0.2))
-        words_line(frame, t, [("All", "white"), ("frequencies.", "white"), ("ONE", "orange"), ("unit.", "orange")],
+        words_line(frame, t, [("Sab", "white"), ("frequency.", "white"), ("EK", "orange"), ("unit.", "orange")],
                    110, 92, [21.3, 21.4, 21.6, 21.7], 22.5)
     if 22.5 <= t < 25.0:
         i = idx(22.5)
-        callout(frame, t, track(i, t, TRACK_T_CAP), 22.8, 24.95, "CROSSOVER", "Built in, nothing extra to wire",
+        callout(frame, t, track(i, t, TRACK_T_CAP), 22.8, 24.95, "CROSSOVER", "Inbuilt, alag wiring nahi",
                 side=1, up=1, dx=130, dy=150, run=140)
         chip(frame, t, 23.6, 25.0, (80, 80), "SIMPLE SETUP", "orange", 44, "tl")
     if 25.0 <= t < 27.5:
-        words_line(frame, t, [("Noticeably", "white"), ("BETTER", "orange"), ("sound", "white")],
+        words_line(frame, t, [("Seedha", "white"), ("BETTER", "orange"), ("sound", "white")],
                    130, 100, [26.2, 26.35, 26.5], 27.5)
 
     # ---------------- WHO 27.5-42.5
     if 27.5 <= t < 37.5:
-        words = [("This", "white"), ("is", "white"), ("for", "white"), ("you", "white"), ("if...", "orange")]
+        words = [("Ye", "white"), ("aapke", "white"), ("liye", "white"), ("hai", "white"), ("agar...", "orange")]
         if t < 30.0:
             words_line(frame, t, words, 110, 100, [27.7 + 0.12 * k for k in range(5)], 99)
         else:
             darken(frame, GRAD_LEFT, 0.85 * prog(t, 30.0, 0.3) * fade_out(t, 37.5, 0.25))
             q = e_inout(prog(t, 30.0, 0.35))
-            spr = text_sprite("This is for you if...", "black", 100, "white")
+            spr = text_sprite("Ye aapke liye hai agar...", "black", 100, "white")
             sw = spr[0].shape[1] - 2 * spr[1]
             s = lerp(1.0, 0.62, q)
             blit(frame, spr, lerp(W / 2, 130 + sw * 0.62 / 2, q), lerp(110, 250, q), "cc", scale=s,
                  alpha=fade_out(t, 37.4, 0.3))
-            for k, (ts, txt) in enumerate(zip(TICKS, ["Budget-friendly upgrade?", "No complicated setup?",
-                                                        "Basic upgrade over factory?"])):
+            for k, (ts, txt) in enumerate(zip(TICKS, ["Budget friendly upgrade?", "Zyada tamjham nahi?",
+                                                        "Bas basic upgrade chahiye?"])):
                 check_item(frame, t, ts, 410 + k * 130, txt, 37.4)
         for ts, te, txt in ((27.6, 30.0, "CITY TRAFFIC"), (30.05, 32.5, "DAILY COMMUTE"), (32.55, 35.0, "FAMILY TRIPS")):
             chip(frame, t, ts, te, (W - 80, H - 70), txt, "dark", 36, "br")
     if 37.5 <= t < 40.0:
-        title(frame, t, 37.55, 40.0, "Then", H / 2 - 200, 80)
+        title(frame, t, 37.55, 40.0, "To", H / 2 - 200, 80)
         stamp(frame, t, 37.7, 40.0, "COAXIAL", H / 2 - 40, 210, "orange")
-        title(frame, t, 38.1, 40.0, "is for you", H / 2 + 120, 80)
+        title(frame, t, 38.1, 40.0, "aapke liye hai", H / 2 + 120, 80)
     if 40.0 <= t < 42.5:
-        words_line(frame, t, [("Most", "white"), ("popular", "white"), ("for", "white")], 100, 76,
-                   [40.3, 40.4, 40.5], 42.5)
-        stamp(frame, t, 41.0, 42.5, "REAR SPEAKERS", H - 120, 110, "orange")
+        words_line(frame, t, [("Rear", "white"), ("speakers", "white"), ("ke", "white"), ("liye", "white"), ("bhi", "white")],
+                   100, 76, [40.3, 40.4, 40.5, 40.6, 40.7], 42.5)
+        stamp(frame, t, 41.0, 42.5, "SABSE POPULAR", H - 120, 110, "orange")
 
     # ---------------- UNBOXING 42.5-60
     if 42.55 <= t < 45.0:
@@ -788,7 +788,7 @@ def graphics(frame, t):
         fo = fade_out(t, 50.0, 0.2)
         if t >= 47.8:
             sc, al = pop_in(t, 47.8)
-            blit(frame, text_sprite("IN THE BOX", "black", 56, "orange"), W / 2, H - 205, "cc", scale=sc, alpha=al * fo)
+            blit(frame, text_sprite("BOX MEIN KYA HAI", "black", 56, "orange"), W / 2, H - 205, "cc", scale=sc, alpha=al * fo)
         items = ["2x Coaxial speakers", "Mounting adapters", "Installation guide"]
         sprs = [pill_sprite("✓  " + s, "bold", 40, "dark", padx=26, pady=12) for s in items]
         tot = sum(s.shape[1] for s in sprs) + 30 * 2
@@ -800,26 +800,26 @@ def graphics(frame, t):
                 blit(frame, s_, x + s_.shape[1] / 2, H - 110, "cc", scale=sc, alpha=al * fo)
             x += s_.shape[1] + 30
     if 50.0 <= t < 52.5:
-        chip(frame, t, 50.2, 52.5, (80, 80), "A PAIR OF SPEAKERS", "orange", 40, "tl")
+        chip(frame, t, 50.2, 52.5, (80, 80), "SPEAKER KI PAIR", "orange", 40, "tl")
     if 52.5 <= t < 55.0:
-        callout(frame, t, track(idx(52.5), t, TRACK_U_TWEETER), 52.8, 54.95, "TWEETER", "Right in the centre",
+        callout(frame, t, track(idx(52.5), t, TRACK_U_TWEETER), 52.8, 54.95, "TWEETER", "Beech mein hi laga hai",
                 side=1, up=-1, dx=170, dy=150, run=150)
     if 55.0 <= t < 57.5:
-        callout(frame, t, track(idx(55.0), t, TRACK_U_PLUG), 55.4, 57.45, "PLUG & PLAY", "No separate tweeter wiring",
+        callout(frame, t, track(idx(55.0), t, TRACK_U_PLUG), 55.4, 57.45, "PLUG & PLAY", "Alag se kuch jodna nahi",
                 side=1, up=-1, dx=150, dy=170, run=150)
-        chip(frame, t, 56.3, 57.5, (80, 80), "MOUNTING ADAPTER INCLUDED", "dark", 38, "tl")
+        chip(frame, t, 56.3, 57.5, (80, 80), "MOUNTING KA SAAMAN SAATH MEIN", "dark", 38, "tl")
     if 57.5 <= t < 60.0:
         chip(frame, t, 57.9, 60.0, (80, 80), '6.5"  •  HYUNDAI DIRECTFIT', "orange", 46, "tl")
         if t >= 58.0:
             sc, al = pop_in(t, 58.0, 0.4)
             fo = fade_out(t, 60.0, 0.2)
-            blit(frame, pill_sprite("Check the speaker size according to your car", "bold", 50, "dark", icon="warn"),
+            blit(frame, pill_sprite("Size apni car ke hisaab se check karein", "bold", 50, "dark", icon="warn"),
                  W / 2, H - 120 + 30 * (1 - clamp(al)), "cc", scale=sc, alpha=al * fo)
 
     # ---------------- CLOSE 60-65
     if 60.0 <= t < 62.5:
-        title(frame, t, 60.2, 62.5, "A basic upgrade,", H / 2 - 90, 110)
-        title(frame, t, 60.8, 62.5, "made simple.", H / 2 + 60, 130, "orange", glow=True)
+        title(frame, t, 60.2, 62.5, "Basic upgrade,", H / 2 - 90, 110)
+        title(frame, t, 60.8, 62.5, "simple tareeka.", H / 2 + 60, 130, "orange", glow=True)
     if 62.5 <= t < 65.0:
         chip(frame, t, 62.7, 65.0, (W / 2, 95), '6.5" COAXIAL  •  PLUG & PLAY', "dark", 38)
         title(frame, t, 63.3, 65.0, "Drive safe, drive smart!", H - 110, 84)
